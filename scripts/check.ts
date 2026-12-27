@@ -8,6 +8,7 @@ import { rows } from '../src/locales/strings.ts';
 import { rows2 } from '../src/locales/strings2.ts';
 import { rows3 } from '../src/locales/strings3.ts';
 import { planDay } from '../src/engine/planner.ts';
+import { daysUntil, fmtClock, fmtDate, fmtDur } from '../src/util.ts';
 import { ACCENTS, contrast, dark, light } from '../src/palette.ts';
 import { calibrate } from '../src/engine/detect.ts';
 import { black } from '../src/palette.ts';
@@ -83,8 +84,13 @@ assert.ok(cl[0].back.startsWith('The mitochondria makes ATP') && cl[0].back.ends
 assert.equal(clozeCards('Capital of France is {{Paris}}').length, 1);
 assert.equal(clozeCards('no blanks here').length, 0);
 
-// weekly review: neglected subject near an exam wins, then goal gap, then growth
+// Timer and study totals switch formats at an hour. Count exam days from local noon.
 const D = 86400000, nowT = new Date(2026, 5, 10, 12).getTime();
+assert.deepEqual([0, 59000, 3600000, 3661000].map(fmtClock), ['00:00', '00:59', '1:00:00', '1:01:01']);
+assert.deepEqual([5, 60, 90].map(m => fmtDur(m * 60000)), ['5m', '1h 00m', '1h 30m']);
+assert.equal(fmtDate('2026-10-18'), '18-10-2026');
+assert.deepEqual(['2026-06-09', '2026-06-10', '2026-06-11'].map(day => daysUntil(day, nowT)), [-1, 0, 1]);
+// weekly review: neglected subject near an exam wins, then goal gap, then growth
 const mkS = (daysAgo: number, mins: number, task: number, extra = {}) => ({ task_id: task, start_ts: nowT - daysAgo * D, end_ts: nowT - daysAgo * D + mins * 60000, heartbeat_ts: null, ...extra });
 const base = { now: nowT, weeklyGoalMs: 600 * 60000, rootOf: (id: number) => id, subjects: [{ id: 1, name: 'Maths' }, { id: 2, name: 'Physics' }], cardsReviewed: 0 };
 const w1 = weeklyReview({ ...base, sessions: [mkS(0, 120, 1), mkS(1, 60, 1), mkS(2, 90, 2), mkS(9, 60, 1)], exams: [{ subjectId: 3, days: 5, name: 'Chem exam' }] });
